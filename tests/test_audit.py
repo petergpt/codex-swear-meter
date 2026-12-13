@@ -56,6 +56,24 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(match_record("the issue is not working", patterns)[0]["term"], "issue")
         self.assertFalse(match_record("the tissue sample is fine", patterns))
 
+    def test_quoted_text_filter_is_opt_in_and_preserves_match_offsets(self):
+        patterns = compile_patterns({"categories": {"frustration": {"terms": ["服了"]}}})
+        message = "引文里的“服了”不是反馈。\n> 服了\n我真的服了。"
+        self.assertEqual(match_record(message, patterns)[0]["count"], 3)
+        hits = match_record(message, patterns, ignore_quoted_text=True)
+        self.assertEqual(hits[0]["count"], 1)
+        self.assertEqual(hits[0]["first_start"], message.rindex("服了"))
+        self.assertEqual(message[hits[0]["first_start"]:hits[0]["first_end"]], "服了")
+
+    def test_quoted_text_filter_keeps_unmatched_marks_and_blocks_cross_span_hits(self):
+        patterns = compile_patterns({"categories": {"frustration": {"terms": ["服了", "try again"]}}})
+        for message in ("引文：「服了」", "引文：『服了』", "try “quote” again"):
+            with self.subTest(message=message):
+                self.assertEqual(match_record(message, patterns, ignore_quoted_text=True), [])
+        self.assertEqual(
+            match_record("“我真服了", patterns, ignore_quoted_text=True)[0]["count"], 1
+        )
+
     def test_spice_pattern_groups(self):
         lexicon = {
             "categories": {

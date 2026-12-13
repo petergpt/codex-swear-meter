@@ -1466,7 +1466,9 @@ def analyze_records(
         weekly_models[week][current_model] += 1
         model_messages[current_model] += 1
 
-        spice_hits = match_record(record["message"], spice_patterns)
+        spice_hits = match_record(
+            record["message"], spice_patterns, ignore_quoted_text=spice_lexicon.get("ignore_quoted_text") is True
+        )
         if spice_hits:
             model_spicy[current_model] += 1
             if any(hit["group"] == "swearing" for hit in spice_hits):
@@ -1489,7 +1491,9 @@ def analyze_records(
                 weekly_spice[week],
             )
 
-        hits = match_record(record["message"], patterns)
+        hits = match_record(
+            record["message"], patterns, ignore_quoted_text=lexicon.get("ignore_quoted_text") is True
+        )
         if not hits:
             continue
 
@@ -1682,7 +1686,16 @@ def is_swear_index_hit(hit: dict[str, Any], lexicon: dict[str, Any]) -> bool:
     return is_swear_index_group(category_group(str(hit["category"]), lexicon))
 
 
-def match_record(message: str, patterns: list[TermPattern]) -> list[dict[str, Any]]:
+# Explicit Markdown quote lines and balanced East Asian quotation marks.
+QUOTED_TEXT = re.compile(r'^ {0,3}>[^\r\n]*|“[^”\r\n]*”|「[^」\r\n]*」|『[^』\r\n]*』', re.MULTILINE)
+
+
+def match_record(
+    message: str, patterns: list[TermPattern], *, ignore_quoted_text: bool = False
+) -> list[dict[str, Any]]:
+    # Filter the matching view, not the original record: review snippets use its offsets.
+    if ignore_quoted_text:
+        message = QUOTED_TEXT.sub(lambda quoted: "\x00" * len(quoted[0]), message)
     hits: list[dict[str, Any]] = []
     for pattern in patterns:
         matches = list(pattern.pattern.finditer(message))
