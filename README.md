@@ -176,6 +176,13 @@ starter lexicon keeps them as review leads instead of chart-counting terms.
 Use `swear_index_excluded_terms` for phrases like that: they remain visible in
 local review CSVs but do not inflate the visible index by themselves.
 
+For a custom lexicon, set the top-level `"ignore_quoted_text": true` to
+exclude explicit Markdown quote lines and text inside paired `“…”`, `「…」`,
+or `『…』` on the same line. For the visible chart, set it in the lexicon
+passed to `--spice-lexicon`. This is opt-in because quotation marks can also
+be used for emphasis. Words outside these spans still count; this is not a
+general detector of reported speech.
+
 For larger or unfamiliar corpora, and only when the user explicitly allows
 subagent work, split the tuning pass across reader agents:
 one precision reader for false positives, one recall reader for missed
